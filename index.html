@@ -73,8 +73,6 @@ input[type=text], input:not([type]) { font: inherit; width: 5.2em; padding: 5px 
 .lens-row { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
 .lens-row button { white-space: nowrap; flex: none; }
 .lens-row button.on { background: #fff3e8; border-color: var(--accent); }
-.steps { margin: 6px 0 10px; padding-left: 1.3em; line-height: 1.6; }
-.steps li { margin: 2px 0; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .qline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 1.05rem; padding: 10px 0 2px; border-top: 1px dashed var(--line); margin-top: 8px; }
 .fb { min-height: 1.4em; font-weight: 500; }
@@ -83,9 +81,10 @@ input[type=text], input:not([type]) { font: inherit; width: 5.2em; padding: 5px 
 .results { position: absolute; top: 12px; transform: translateX(-50%); white-space: nowrap; background: rgba(255,253,249,.92); border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px; font-size: 1.05rem; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .results b { color: var(--accent); font-size: 1.15em; padding: 0 2px; }
 .results .q { color: #b9ab96; }
-.conc { position: absolute; right: 12px; top: 12px; width: min(330px, 46%); max-height: calc(100% - 24px); overflow: auto; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.conc { position: absolute; right: 12px; top: 12px; width: min(300px, 46%); min-width: 240px; max-height: calc(100% - 24px); overflow: auto; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.ratios label { white-space: nowrap; }
 .ratios { display: grid; grid-template-columns: auto auto auto auto 1.4em; gap: 8px 6px; align-items: center; margin: 8px 0; }
-.ratios input { width: 4.2em; }
+.ratios input { width: 3.4em; }
 .mark { font-weight: 700; }
 .mark.ok { color: var(--ok); }
 .mark.bad { color: var(--bad); }
@@ -107,7 +106,6 @@ input[type=text], input:not([type]) { font: inherit; width: 5.2em; padding: 5px 
 <body>
 <header>
   <h1>測量大衛的身高</h1>
-  <p>米開朗基羅的大衛像有多高?用不同的工具量量看。</p>
 </header>
 <main class="app">
   <section class="stage-wrap">
@@ -116,7 +114,6 @@ input[type=text], input:not([type]) { font: inherit; width: 5.2em; padding: 5px 
       <div class="results" id="results"></div>
       <div class="card conc" id="concCard" hidden>
         <h2>結論問題</h2>
-        <p>用你量到的結果回答,寫成 a : b。</p>
         <div class="ratios" id="ratios"></div>
         <div class="row"><button class="primary" id="concCheck">檢查答案</button></div>
         <p class="fb" id="concFb"></p>
@@ -132,16 +129,11 @@ input[type=text], input:not([type]) { font: inherit; width: 5.2em; padding: 5px 
     </div>
   </section>
   <aside>
-    <div class="card mission">
-      <h2>任務:測量大衛的身高</h2>
-      <p>身高是從<b>頭頂</b>量到<b>腳底</b>。打開工具箱,先用皮尺量,通過考驗後就能用更多工具。</p>
-    </div>
     <div class="card" id="toolbox">
-      <h2>工具箱</h2>
+      <h2 id="toolboxTitle">關卡 1:打開工具箱</h2>
       <div id="lockView" class="lockbox">
         <div class="chest" id="chest"></div>
         <div>
-          <p style="margin:0 0 6px">工具箱上鎖了。密碼是下一個數字:</p>
           <div class="pw">1, 1, 2, 3, 5, 8, <input id="pw" inputmode="numeric" autocomplete="off" aria-label="密碼"> <button class="primary" id="pwBtn">開鎖</button></div>
           <p class="fb bad" id="pwMsg"></p>
         </div>
@@ -157,7 +149,7 @@ input[type=text], input:not([type]) { font: inherit; width: 5.2em; padding: 5px 
           <button class="tool" id="calcBtn" aria-label="計算機" title="計算機"><svg viewBox="0 0 40 52" aria-hidden="true"><rect x="2" y="2" width="36" height="48" rx="6" fill="#3b342c"/><rect x="7" y="7" width="26" height="11" rx="2" fill="#cfe0c3"/><g fill="#f3ece1"><rect x="7" y="23" width="7" height="6" rx="1.5"/><rect x="16.5" y="23" width="7" height="6" rx="1.5"/><rect x="7" y="32" width="7" height="6" rx="1.5"/><rect x="16.5" y="32" width="7" height="6" rx="1.5"/><rect x="7" y="41" width="7" height="6" rx="1.5"/><rect x="16.5" y="41" width="7" height="6" rx="1.5"/></g><rect x="26" y="23" width="7" height="24" rx="1.5" fill="#d9773f"/></svg></button>
         </div>
         <div class="lens-row" id="toolRow" hidden>
-          <button id="resetBtn">重來</button><button id="lensBtn">🔍 放大鏡</button><small id="lensTip">拖曳放大鏡到想看清楚的地方</small>
+          <button id="resetBtn">重來</button><button id="lensBtn">🔍 放大鏡</button>
         </div>
       </div>
     </div>
@@ -966,19 +958,17 @@ function renderTask() {
   card.hidden = false;
   const info = TOOL_INFO[t], keep = card.dataset.tool === t ? (card.querySelector('#ans')?.value ?? '') : '', fbOld = card.querySelector('#fb');
   const fbState = fbOld && card.dataset.tool === t ? { cls: fbOld.className, html: fbOld.innerHTML } : null;
-  let steps = '', ctrl = '', ready = true;
+  let ctrl = '', ready = true;
   if (t === 'tape') {
-    steps = `<li>拖動皮尺,把尺頭(金屬勾)放在<b>起點</b>:腳底,或按 <b>↕ 倒轉皮尺</b> 從頭頂開始(到達定位會「喀」一聲並出現水平線)。</li><li>按住紅色尺盒往另一端拉,把皮尺拉長。</li><li>真的皮尺一放手就會縮回!按 <b>🔒 鎖定</b>(或空白鍵),皮尺才會停在定位。</li><li>打開 <b>🔍 放大鏡</b>,移到另一端,讓紅色基準線對齊頭頂(或腳底),讀出皮尺上的刻度。</li>`;
-    ctrl = `<button id="lockBtn" class="${tape.locked ? 'primary' : ''}">${tape.locked ? '🔒 已鎖定(按一下解鎖)' : '🔓 未鎖定(按一下鎖定)'}</button><button id="tapeReset">收回皮尺</button><button id="tapeFlip">↕ 倒轉皮尺</button>`;
+    ctrl = `<button id="lockBtn" class="${tape.locked ? 'primary' : ''}">${tape.locked ? '🔒 已鎖定' : '🔓 未鎖定'}</button><button id="tapeReset">收回皮尺</button><button id="tapeFlip">↕ 倒轉皮尺</button>`;
   } else {
-    const U0 = units[t], n = info.name;
-    steps = `<li>把大衛的${n}拖到<b>起點</b>:對齊大衛的頭頂或腳底(靠近時會被吸住)。</li><li>上下拖動,原來的${n}會變淡;移到剛好接上時會「喀」一聲吸住。</li><li>一個接一個,把身高排滿。超出身高的部分會變淡。</li><li>數一數:大衛的身高是幾個${n}?不足一個${n}的部分,用 <b>🔍 放大鏡</b>量(鏡中會出現 0～1 的尺)。</li>`;
+    const U0 = units[t];
     ctrl = '';
     ready = isFilled(U0);
   }
   card.dataset.tool = t;
   card.innerHTML = `<h2>${info.title}${state.passed[t] ? ' <span style="color:var(--ok)">✓ 完成</span>' : ''}</h2>
-    <ol class="steps">${steps}</ol>${ctrl ? `<div class="row">${ctrl}</div>` : ''}
+    ${ctrl ? `<div class="row">${ctrl}</div>` : ''}
     <div class="qline"><label for="ans">大衛的身高 =</label><input id="ans" inputmode="decimal" autocomplete="off" ${ready ? '' : 'disabled'}><span>${info.unit}</span><button class="primary" id="check" ${ready ? '' : 'disabled'}>確定</button></div>
     <p class="fb" id="fb">${ready ? '' : '先把' + info.name + '排滿身高,才能作答。'}</p>`;
   card.querySelector('#ans').value = keep;
@@ -1038,6 +1028,7 @@ const fmt = v => (Math.round(v * 10) / 10).toString();
 function updateResults() {
   const r = state.result, el = $('#results');
   if (!el) return;
+  el.hidden = !(state.passed.tape && state.passed.head && state.passed.foot);
   const val = k => r[k] !== undefined ? `<b>${r[k]}</b>` : '<b class="q">?</b>';
   el.innerHTML = `大衛身高 = ${val('tape')} 公分 = ${val('head')} 頭 = ${val('foot')} 腳`;
   el.style.left = Math.min(Math.max(wx(0), el.offsetWidth / 2 + 8), cssW - el.offsetWidth / 2 - 8) + 'px';
@@ -1072,7 +1063,7 @@ function tryPw() {
   const v = $('#pw').value.trim();
   if (v === '13') {
     sfx.unlock();
-    $('#lockView').hidden = true; $('#openView').hidden = false;
+    $('#lockView').hidden = true; $('#openView').hidden = false; $('#toolboxTitle').textContent = '工具箱';
     updateHint();
   } else {
     sfx.wrong();
@@ -1162,7 +1153,7 @@ const RATIOS = () => [
 ];
 function buildRatios() {
   $('#ratios').innerHTML = RATIOS().map(([n], i) =>
-    `<label for="ra${i}">大衛的${n} =</label><input id="ra${i}" inputmode="decimal" autocomplete="off"><span>:</span><input id="rb${i}" inputmode="decimal" autocomplete="off" aria-label="${n}後項"><span class="mark" id="rm${i}"></span>`).join('');
+    `<label for="ra${i}">${n} =</label><input id="ra${i}" inputmode="decimal" autocomplete="off"><span>:</span><input id="rb${i}" inputmode="decimal" autocomplete="off" aria-label="${n}後項"><span class="mark" id="rm${i}"></span>`).join('');
 }
 $('#concCheck').onclick = () => {
   let all = true, any = false;
