@@ -25,3 +25,11 @@
 
 ## 待辦
 - （目前沒有）
+
+## Eureka（最後一關，目前只有架構，2026-12-14）
+- 版面：`#eureka` 兩張各半的卡（窄畫面上下排）：`Imagination`（按鈕 `Animation`／`Image`，不翻譯）與 `Chanting`；Eureka 頁沒有舞台與工具箱。比照 `Archimedes`。
+- `Image` 與 `Chanting` 是手繪風格，從第 1 筆畫到最後 1 筆（`playStrokes()`）。內容放在 `EUREKA`：`image`、`chant` 依筆順放 SVG path 的 `d`（viewBox `0 0 100 75`），`animation` 放 `(svg) => {…}`。空的顯示「內容準備中」。
+- 進度圓點多第 6 個 `Eureka!`（Mission 5 通過後解鎖）。結論完成的「任務達成」對話框按〔繼續〕進 Eureka（`showEureka()`）；點其他圓點回到測量畫面。
+
+## Eureka 待辦
+- Eureka 內容尚未製作（Animation、Image、Chanting），等使用者提供內容。通關條件（比照 `Archimedes` 是否要上傳臨摹圖與錄音）屆時一併確認；現在 Eureka 節點不會變成已通過。

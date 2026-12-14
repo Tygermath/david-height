@@ -123,6 +123,15 @@ body.tdrag, body.tdrag * { cursor: grabbing !important; }
   .stage { height: 70vh; }
   header { padding: 12px 12px 4px; }
 }
+.eureka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 8px 20px 20px; align-items: start; }
+@media (max-width: 860px) { .eureka { grid-template-columns: 1fr; } }
+.ecard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.ecard h2 { margin: 0 0 8px; color: #d99a00; font-size: 22px; font-weight: 900; }
+.ecard svg { display: block; width: 100%; aspect-ratio: 4 / 3; color: var(--fg); }
+.etabs { display: flex; gap: 8px; margin-top: 10px; }
+.etabs button { font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--fg); cursor: pointer; }
+.etabs button.on { background: #fff3cf; border-color: #d99a00; }
+.eureka .wide { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
@@ -180,6 +189,10 @@ body.tdrag, body.tdrag * { cursor: grabbing !important; }
     </div>
   </aside>
 </main>
+<section class="eureka" id="eureka" hidden>
+  <div class="ecard"><h2>Imagination</h2><svg id="eImg" viewBox="0 0 100 75" role="img" aria-label="Imagination"></svg><div class="etabs"><button data-eu="animation">Animation</button><button data-eu="image">Image</button></div></div>
+  <div class="ecard"><h2>Chanting</h2><svg id="eChant" viewBox="0 0 100 75" role="img" aria-label="Chanting"></svg></div>
+</section>
 <div class="calc" id="calc" hidden role="dialog" aria-label="計算機">
   <div class="calc-head" id="calcHead">計算機</div>
   <div class="calc-screen"><div class="calc-expr" id="calcExpr"></div><div class="calc-out" id="calcOut">0</div></div>
@@ -960,16 +973,47 @@ function syncLens() {
   $('#lensBtn').classList.toggle('off', !state.tool);
 }
 const TNAME = { tape: '皮尺', foot: '大衛的腳', head: '大衛的頭' };
-const PL = [['lock', 'Mission 1:打開工具箱'], ['tape', 'Mission 2:用皮尺量大衛的身高'], ['foot', 'Mission 3:用大衛的腳量身高'], ['head', 'Mission 4:用大衛的頭量身高'], ['conc', 'Mission 5:結論問題']];
+const PL = [['lock', 'Mission 1:打開工具箱'], ['tape', 'Mission 2:用皮尺量大衛的身高'], ['foot', 'Mission 3:用大衛的腳量身高'], ['head', 'Mission 4:用大衛的頭量身高'], ['conc', 'Mission 5:結論問題'], ['eureka', 'Eureka!']];
 const pOk = k => k === 'lock' ? $('#lockCard').hidden : !!state.passed[k];
-const pOpen = k => k === 'lock' || (k === 'tape' ? pOk('lock') : k === 'conc' ? pOk('foot') && pOk('head') : pOk('tape'));
+const pOpen = k => k === 'lock' || (k === 'eureka' ? pOk('conc') : k === 'tape' ? pOk('lock') : k === 'conc' ? pOk('foot') && pOk('head') : pOk('tape'));
+const EUREKA = { animation: null, image: [], chant: [] };
+const soon = (svg) => { svg.innerHTML = '<text x="50" y="40" text-anchor="middle" font-size="6" fill="currentColor" opacity=".55">內容準備中</text>'; };
+function playStrokes(svg, list) {
+  if (!list.length) return soon(svg);
+  svg.innerHTML = list.map((d) => `<path d="${d}" pathLength="1" fill="none" stroke="currentColor" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1;opacity:0"/>`).join("");
+  let t = 0;
+  for (const p of svg.querySelectorAll("path")) {
+    const ms = Math.max(200, p.getTotalLength() * 18);
+    p.animate([{ strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], { duration: ms, delay: t, fill: "forwards" });
+    t += ms + 80;
+  }
+}
+function playImagination(kind) {
+  const svg = document.querySelector("#eImg");
+  for (const b of document.querySelectorAll("[data-eu]")) b.classList.toggle("on", b.dataset.eu === kind);
+  if (kind === "image") playStrokes(svg, EUREKA.image);
+  else if (EUREKA.animation) EUREKA.animation(svg);
+  else soon(svg);
+}
+for (const b of document.querySelectorAll("[data-eu]")) b.addEventListener("click", () => playImagination(b.dataset.eu));
+function showEureka(on) {
+  if ($('#eureka').hidden === !on) return;
+  if (on) { toggleCalc(false); $('#modal').hidden = true; }
+  $('main.app').hidden = on;
+  $('#eureka').hidden = !on;
+  renderProg();
+  if (on) { playImagination('animation'); playStrokes($('#eChant'), EUREKA.chant); window.scrollTo(0, 0); }
+  else window.dispatchEvent(new Event('resize'));
+}
 function renderProg() {
   const nx = (PL.find(([k]) => !pOk(k)) || [])[0];
-  const cur = !pOk('lock') ? 'lock' : state.tool || (!$('#concCard').hidden && !pOk('conc') ? 'conc' : (['tape', 'foot', 'head'].find(k => !pOk(k)) || 'conc'));
+  const cur = !$('#eureka').hidden ? 'eureka' : !pOk('lock') ? 'lock' : state.tool || (!$('#concCard').hidden && !pOk('conc') ? 'conc' : (['tape', 'foot', 'head'].find(k => !pOk(k)) || 'conc'));
   $('#prog').innerHTML = PL.map(([k, t], i) => (i ? `<i class="${pOk(k) ? 'on' : ''}"></i>` : '') + `<span class="dot${pOk(k) ? ' on' : ''}${k === cur ? ' cur' : ''}${k === nx ? ' next' : ''}${pOpen(k) ? '' : ' lock'}" role="button" tabindex="0" data-k="${k}"${pOpen(k) ? '' : ' aria-disabled="true"'}${k === cur ? ' aria-current="step"' : ''} data-tip="${t}${pOpen(k) ? '' : ' 🔒 通過前面的關卡才能打開'}" aria-label="${t}"></span>`).join('');
 }
 function goProg(k) {
   if (!pOpen(k)) return;
+  if (k === 'eureka') return showEureka(true);
+  showEureka(false);
   if (k === 'lock') { if (!pOk('lock')) $('#pw').focus(); }
   else if (k === 'conc') { $('#concCard').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); $('#ra0').focus({ preventScroll: true }); }
   else selectTool(k);
@@ -1105,7 +1149,7 @@ function showModal(title, body, confetti) {
   }
   $('#modal').hidden = false; $('#mBtn').focus();
 }
-$('#mBtn').onclick = () => { $('#modal').hidden = true; };
+$('#mBtn').onclick = () => { $('#modal').hidden = true; if (state.passed.conc) showEureka(true); };
 
 // password
 function tryPw() {
